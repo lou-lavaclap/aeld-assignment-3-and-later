@@ -1,0 +1,8 @@
+cavallo@paul-linux:~/GitHub/aeld-assignment-2/finder-app$ make CROSS_COMPILE=aarch64-none-linux-gnu- clean
+rm -f writer *.o
+cavallo@paul-linux:~/GitHub/aeld-assignment-2/finder-app$ make CROSS_COMPILE=aarch64-none-linux-gnu-
+aarch64-none-linux-gnu-gcc -Wall -Wextra -Werror -c -o writer.o writer.c
+aarch64-none-linux-gnu-gcc -Wall -Wextra -Werror  -o writer writer.o 
+cavallo@paul-linux:~/GitHub/aeld-assignment-2/finder-app$ file writer.o
+writer.o: ELF 64-bit LSB relocatable, ARM aarch64, version 1 (SYSV), not stripped
+cavallo@paul-linux:~/GitHub/aeld-assignment-2/finder-app$ 
