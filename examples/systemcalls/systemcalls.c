@@ -1,4 +1,10 @@
+#include <stdio.h>
+#include <stdlib.h>
 #include "systemcalls.h"
+#include <sys/types.h>
+#include <unistd.h>
+#include <fcntl.h>
+#include <sys/wait.h>
 
 /**
  * @param cmd the command to execute with system()
@@ -9,15 +15,11 @@
 */
 bool do_system(const char *cmd)
 {
+    if (cmd == NULL) {
+        return false;
+    }
 
-/*
- * TODO  add your code here
- *  Call the system() function with the command set in the cmd
- *   and return a boolean true if the system() call completed with success
- *   or false() if it returned a failure
-*/
-
-    return true;
+    return system(cmd) == 0;
 }
 
 /**
@@ -58,6 +60,29 @@ bool do_exec(int count, ...)
  *   as second argument to the execv() command.
  *
 */
+    pid_t pid = fork();
+    if (pid < 0) {
+        // Error occurred
+        perror("fork failed");
+        exit(EXIT_FAILURE);
+    } else if (pid == 0) {
+        // Child process executes this block
+        printf("Child process: My PID is %d\n", getpid());+
+        execv(command[0], command);
+        // If execv returns, an error occurred
+        perror("execv failed");
+        exit(EXIT_FAILURE);
+    } else {
+        // Parent process executes this block
+        printf("Parent process: My PID is %d, my child's PID is %d\n", getpid(), pid);
+        int status;
+        pid_t finished_pid = wait(&status);
+        if (finished_pid == -1) {
+            perror("wait failed");
+            exit(EXIT_FAILURE);
+        }
+        return WIFEXITED(status) && WEXITSTATUS(status) == 0;
+    }
 
     va_end(args);
 
@@ -84,7 +109,6 @@ bool do_exec_redirect(const char *outputfile, int count, ...)
     // and may be removed
     command[count] = command[count];
 
-
 /*
  * TODO
  *   Call execv, but first using https://stackoverflow.com/a/13784315/1446624 as a refernce,
@@ -92,6 +116,28 @@ bool do_exec_redirect(const char *outputfile, int count, ...)
  *   The rest of the behaviour is same as do_exec()
  *
 */
+
+    int kidpid;
+    int fd = open(outputfile, O_WRONLY|O_TRUNC|O_CREAT, 0644);
+    if (fd < 0) { perror("open"); abort(); }
+    switch (kidpid = fork()) {
+    case -1: perror("fork"); abort();
+    case 0:
+        if (dup2(fd, STDOUT_FILENO) < 0) { perror("dup2"); abort(); }
+        close(fd);
+        execv(command[0], command);
+    default:
+        close(fd);
+        printf("Parent process: My PID is %d, my child's PID is %d\n", getpid(), kidpid);
+        int status;
+        pid_t finished_pid = wait(&status);
+        if (finished_pid == -1) {
+            perror("wait failed");
+            exit(EXIT_FAILURE);
+        }
+        return WIFEXITED(status) && WEXITSTATUS(status) == 0;
+
+}
 
     va_end(args);
 
